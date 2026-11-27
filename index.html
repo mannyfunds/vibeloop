@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibeloop - Full TikTok</title>
+<script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#000;color:#fff}
+.top{padding:12px;text-align:center;font-size:22px;font-weight:900;background:#111;position:sticky;top:0;z-index:10}
+.top span{color:#ff0050}.top b{color:#00f2ea}
+.searchBar{display:flex;gap:8px;padding:10px;background:#111}
+.searchBar input{flex:1}
+.tabs{display:flex;background:#111;position:fixed;bottom:0;width:100%;border-top:1px solid #333;z-index:20}
+.tabs button{flex:1;padding:13px 0;background:none;border:none;color:#888;font-size:13px;font-weight:700}
+.tabs button.active{color:#fff;border-top:3px solid #ff0050}
+.page{display:none;padding:12px;padding-bottom:95px}
+.page.active{display:block}
+.card{background:#1a1a1a;border-radius:15px;padding:12px;margin-bottom:12px}
+.video-box{height:220px;background:linear-gradient(45deg,#ff0050,#00f2ea);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:60px;overflow:hidden}
+.video-box video,.video-box img{width:100%;height:100%;object-fit:cover}
+.btn{background:#ff0050;color:#fff;border:none;padding:9px 14px;border-radius:20px;font-weight:700;margin:3px 2px}
+.btn2{background:#25D366;color:#fff;border:none;padding:10px 16px;border-radius:20px;font-weight:700}
+.btnGray{background:#333;color:#fff;border:none;padding:9px 14px;border-radius:20px;font-weight:700;margin:3px 2px}
+input{width:100%;padding:12px;border-radius:10px;border:none;background:#222;color:#fff;margin:6px 0}
+.story-row{display:flex;gap:10px;overflow-x:auto;padding:10px 0}
+.story{width:70px;height:70px;border-radius:50%;border:3px solid #ff0050;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;background:#222;cursor:pointer}
+.chat-msg{background:#222;padding:10px;border-radius:12px;margin:8px 0}
+.me{background:#ff0050}
+.comment-box{background:#222;padding:8px;border-radius:10px;margin-top:8px;font-size:14px}
+#loginScreen{padding:30px;text-align:center;margin-top:40px}
+.notif{background:#1a1a1a;padding:12px;border-radius:12px;margin-bottom:8px;border-left:4px solid #ff0050}
+.profileTop{text-align:center;padding:20px;background:#1a1a1a;border-radius:15px}
+</style>
+</head>
+<body>
+<div class="top">VIBE<span>LOOP</span> <b>🔥 FULL</b></div>
+
+<div id="loginScreen">
+<h1 style="font-size:40px">VIBE<span style="color:#ff0050">LOOP</span></h1>
+<p style="color:#aaa;margin:10px 0">Full TikTok + WhatsApp + Snapchat<br>EVERYTHING DEY WORK!</p>
+<input id="email" placeholder="Your Email">
+<input id="pass" type="password" placeholder="Password (6+ letters)">
+<button class="btn" style="width:100%;padding:14px" onclick="login()">LOGIN / CREATE ACCOUNT</button>
+<p id="loginMsg" style="margin-top:10px;color:#00f2ea"></p>
+</div>
+
+<div id="mainApp" style="display:none">
+
+<!-- SEARCH - TIKTOK SEARCH -->
+<div class="searchBar">
+<input id="searchInput" placeholder="🔍 Search videos, people...">
+<button class="btn" onclick="doSearch()">Search</button>
+</div>
+<p id="searchResult" style="padding:0 12px;color:#00f2ea"></p>
+
+<!-- VIDEOS -->
+<div id="page-videos" class="page active">
+<div style="display:flex;gap:8px;margin-bottom:10px">
+<button class="btn" onclick="filterFeed('foryou',this)">For You</button>
+<button class="btnGray" onclick="filterFeed('following',this)">Following</button>
+<button class="btnGray" onclick="filterFeed('saved',this)">Saved ❤️</button>
+</div>
+
+<!-- UPLOAD -->
+<div class="card" style="border:2px dashed #ff0050">
+<b>📤 Upload Your Video - Like TikTok!</b>
+<input type="file" id="videoFile" accept="video/*,image/*" style="background:#000">
+<input id="videoCaption" placeholder="Write caption... #vibeloop">
+<button class="btn" style="width:100%" onclick="uploadVideo()">POST VIDEO 🚀</button>
+<p id="uploadMsg" style="color:#00f2ea"></p>
+</div>
+
+<div id="feed"></div>
+</div>
+
+<!-- CHAT -->
+<div id="page-chat" class="page">
+<h3>💬 Chats</h3>
+<div class="card" onclick="openChat('Bestie')">🟢 <b>Bestie</b><p>Tap to chat</p></div>
+<div class="card" onclick="openChat('Vibeloop Group')">👥 <b>Vibeloop Group</b><p>Tap to chat</p></div>
+<h4 id="chatTitle">Chat: Bestie</h4>
+<div id="chatBox"><div class="chat-msg"><b>Bestie</b><p>Hey! Vibeloop don ready? 😍</p></div></div>
+<input id="chatInput" placeholder="Type message...">
+<div style="display:flex;gap:6px">
+<button class="btn2" style="flex:1" onclick="sendMsg()">Send ➤</button>
+<button class="btnGray" onclick="sendVoice()">🎤 Voice</button>
+<button class="btnGray" onclick="sendPhoto()">📷 Photo</button>
+<button class="btnGray" onclick="makeCall()">📞 Call</button>
+</div>
+</div>
+
+<!-- SNAP -->
+<div id="page-snap" class="page">
+<h3>👻 Snaps</h3>
+<div class="story-row" id="storyRow">
+<div class="story" onclick="postSnap()">➕</div>
+<div class="story" onclick="viewSnap('😎','@cool_kid')">😎</div>
+<div class="story" onclick="viewSnap('🔥','@fire_girl')">🔥</div>
+<div class="story" onclick="viewSnap('💃','@dance_queen')">💃</div>
+</div>
+<div id="snapViewer" style="display:none" class="card">
+<h3 id="snapTitle">Snap</h3>
+<div style="height:200px;background:linear-gradient(45deg,#ffcc00,#ff0050);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:80px" id="snapEmoji">👻</div>
+<p id="snapTimer"></p>
+<button class="btn" onclick="applyFilter()">✨ Filter</button>
+<button class="btnGray" onclick="closeSnap()">Close ❌</button>
+</div>
+<div class="card"><b>Your Snap</b><p id="mySnapText">You never post snap yet</p><button class="btn" onclick="postSnap()">📸 Post Snap</button></div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="page-notif" class="page">
+<h3>🔔 Notifications</h3>
+<div id="notifList"><div class="notif">Welcome to Vibeloop! 🎉 Your account don ready!</div></div>
+<button class="btnGray" onclick="clearNotif()">Clear All</button>
+</div>
+
+<!-- PROFILE -->
+<div id="page-profile" class="page">
+<div class="profileTop">
+<div style="font-size:60px">👤</div>
+<h2 id="profileName">You</h2>
+<p id="profileEmail"></p>
+<p><b id="statFollowing">0</b> Following | <b id="statFollowers">0</b> Followers | <b id="statLikes">0</b> Likes</p>
+<button class="btn" onclick="editProfile()">✏️ Edit Profile</button>
+<button class="btnGray" onclick="logout()">Logout</button>
+</div>
+<div class="card"><b>My Saved Videos</b><p id="savedList">No saved video yet. Press Save for any video.</p></div>
+</div>
+
+</div>
+
+<div class="tabs" id="bottomTabs" style="display:none">
+<button class="active" onclick="showTab('videos',this)">🎬 Videos</button>
+<button onclick="showTab('chat',this)">💬 Chat</button>
+<button onclick="showTab('snap',this)">👻 Snap</button>
+<button onclick="showTab('notif',this)">🔔 Notif</button>
+<button onclick="showTab('profile',this)">👤 Me</button>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCwTUNJQuJRjikKu_-4r6egMNnGBwFmcXY",
+  authDomain: "vibeloop-91d7d.firebaseapp.com",
+  projectId: "vibeloop-91d7d",
+  storageBucket: "vibeloop-91d7d.firebasestorage.app",
+  messagingSenderId: "968630516632",
+  appId: "1:968630516632:web:c1b6f58caf1d4b8cd749ed"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(); const db=firebase.firestore();
+let currentUser="You"; let currentChat="Bestie"; let followingSet=new Set(); let savedSet=new Set(); let myVideos=[]; let totalLikes=0;
+let defaultVideos=[
+ {id:'v1',user:'@vibeloop_star',caption:'First Vibeloop video! 🔥 #vibeloop',emoji:'🎬',grad:'linear-gradient(45deg,#ff0050,#00f2ea)',likes:0,comments:[]},
+ {id:'v2',user:'@nigeria_vibes',caption:'Lagos vibes! 🇳🇬 #lagos',emoji:'🎤',grad:'linear-gradient(45deg,#a855f7,#00f2ea)',likes:0,comments:[]},
+ {id:'v3',user:'@dance_queen',caption:'New dance challenge 💃 #dance',emoji:'💃',grad:'linear-gradient(45deg,#ffcc00,#ff0050)',likes:0,comments:[]}
+];
+function login(){
+ let email=document.getElementById('email').value; let pass=document.getElementById('pass').value;
+ if(!email||pass.length<6){alert("Put email + password 6+ letters");return;}
+ document.getElementById('loginMsg').innerText="Connecting...";
+ auth.signInWithEmailAndPassword(email,pass).then(()=>showApp(email)).catch(()=>{
+  auth.createUserWithEmailAndPassword(email,pass).then(()=>{
+   db.collection("users").doc(email).set({email:email,joined:new Date().toString()});
+   alert("Welcome to Vibeloop! 🎉"); showApp(email);
+  }).catch(e=>alert(e.message));
+ });
+}
+function showApp(email){
+ currentUser=email;
+ document.getElementById('loginScreen').style.display='none';
+ document.getElementById('mainApp').style.display='block';
+ document.getElementById('bottomTabs').style.display='flex';
+ document.getElementById('profileName').innerText=email.split('@')[0];
+ document.getElementById('profileEmail').innerText=email;
+ renderFeed(defaultVideos);
+ addNotif("Welcome "+email+"! 🎉");
+}
+function showTab(name,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+ document.getElementById('page-'+name).classList.add('active'); btn.classList.add('active');
+}
+function renderFeed(list){
+ let feed=document.getElementById('feed'); feed.innerHTML='';
+ list.forEach(v=>{
+  let isFollow=followingSet.has(v.user); let isSaved=savedSet.has(v.id);
+  let div=document.createElement('div'); div.className='card'; div.setAttribute('data-caption',v.caption.toLowerCase()+" "+v.user.toLowerCase());
+  div.innerHTML='<div class="video-box" style="background:'+v.grad+'">'+(v.media?'<img src="'+v.media+'">':'<span>'+v.emoji+'</span>')+'</div>'+
+  '<div style="display:flex;justify-content:space-between;align-items:center"><b>'+v.user+'</b><button class="btn" onclick="toggleFollow(\''+v.user+'\',this)">'+(isFollow?'Following ✅':'Follow +')+'</button></div>'+
+  '<p>'+v.caption+'</p><p id="like-'+v.id+'">❤️ '+v.likes+' likes</p>'+
+  '<button class="btn" onclick="likeVideo(\''+v.id+'\')">❤️ Like</button>'+
+  '<button class="btnGray" onclick="toggleComment(\'c-'+v.id+'\')">💬 Comment</button>'+
+  '<button class="btnGray" onclick="shareVideo(\''+v.user+'\',\''+v.caption+'\')">↗️ Share</button>'+
+  '<button class="btnGray" onclick="saveVideo(\''+v.id+'\',this)">'+(isSaved?'Saved ✅':'🔖 Save')+'</button>'+
+  '<button class="btnGray" onclick="muteVideo(this)">🔊 Sound</button>'+
+  '<button class="btnGray" onclick="reportVideo(\''+v.user+'\')">🚩 Report</button>'+
+  '<div id="c-'+v.id+'" style="display:none"><input id="in-'+v.id+'" placeholder="Write comment..."><button class="btn" onclick="addComment(\''+v.id+'\')">Post Comment</button><div id="list-'+v.id+'">'+v.comments.map(c=>'<div class="comment-box"><b>'+c.by+'</b>: '+c.text+'</div>').join('')+'</div></div>';
+  feed.appendChild(div);
+ });
+}
+function likeVideo(id){
+ let v=defaultVideos.find(x=>x.id==id); if(!v) return; v.likes++; totalLikes++;
+ document.getElementById('like-'+id).innerText="❤️ "+v.likes+" likes";
+ document.getElementById('statLikes').innerText=totalLikes;
+ db.collection("likes").add({video:id,by:currentUser,time:new Date().toString()});
+ addNotif("You liked a video ❤️");
+}
+function toggleComment(id){ let el=document.getElementById(id); el.style.display=el.style.display=="none"?"block":"none"; }
+function addComment(id){
+ let inp=document.getElementById('in-'+id); let t=inp.value; if(!t) return;
+ let v=defaultVideos.find(x=>x.id==id); v.comments.push({by:currentUser,text:t});
+ let div=document.createElement('div'); div.className='comment-box'; div.innerHTML="<b>"+currentUser+"</b>: "+t;
+ document.getElementById('list-'+id).appendChild(div); inp.value='';
+ db.collection("comments").add({video:id,by:currentUser,msg:t,time:new Date().toString()});
+}
+function toggleFollow(user,btn){
+ if(followingSet.has(user)){ followingSet.delete(user); btn.innerText="Follow +"; }
+ else{ followingSet.add(user); btn.innerText="Following ✅"; addNotif("You follow "+user+" ✅"); }
+ document.getElementById('statFollowing').innerText=followingSet.size;
+ db.collection("follows").add({from:currentUser,to:user,time:new Date().toString()});
+}
+function shareVideo(user,caption){
+ let link=location.href;
+ if(navigator.share){ navigator.share({title:'Vibeloop',text:user+': '+caption,url:link}); }
+ else{ let wa="https://wa.me/?text="+encodeURIComponent("Watch this on Vibeloop! "+user+": "+caption+" "+link); window.open(wa,'_blank'); }
+ addNotif("You shared a video ↗️");
+}
+function saveVideo(id,btn){
+ if(savedSet.has(id)){ savedSet.delete(id); btn.innerText="🔖 Save"; }
+ else{ savedSet.add(id); btn.innerText="Saved ✅"; document.getElementById('savedList').innerText="Saved: "+savedSet.size+" video(s) ✅"; addNotif("Video saved 🔖"); }
+ db.collection("saved").add({video:id,by:currentUser,time:new Date().toString()});
+}
+function muteVideo(btn){ btn.innerText = btn.innerText.includes("🔊") ? "🔇 Muted" : "🔊 Sound"; }
+function reportVideo(user){ if(confirm("Report "+user+"?")){ addNotif("You reported "+user+" - We go check am 🚩"); db.collection("reports").add({user:user,by:currentUser,time:new Date().toString()}); } }
+function uploadVideo(){
+ let f=document.getElementById('videoFile').files[0]; let cap=document.getElementById('videoCaption').value||"My Vibeloop video! 🔥";
+ if(!f){ alert("Pick video / photo first!"); return; }
+ let reader=new FileReader();
+ reader.onload=function(e){
+  let nv={id:'v'+Date.now(),user:'@'+currentUser.split('@')[0],caption:cap,emoji:'🎬',grad:'linear-gradient(45deg,#00f2ea,#ff0050)',likes:0,comments:[],media:e.target.result};
+  defaultVideos.unshift(nv); renderFeed(defaultVideos);
+  document.getElementById('uploadMsg').innerText="✅ Video posted! E dey for top of feed!";
+  db.collection("videos").add({by:currentUser,caption:cap,time:new Date().toString()});
+  addNotif("Your video posted! 🚀");
+ };
+ reader.readAsDataURL(f);
+}
+function doSearch(){
+ let q=document.getElementById('searchInput').value.toLowerCase(); if(!q){ renderFeed(defaultVideos); document.getElementById('searchResult').innerText=""; return; }
+ let found=defaultVideos.filter(v=>v.caption.toLowerCase().includes(q)||v.user.toLowerCase().includes(q));
+ renderFeed(found); document.getElementById('searchResult').innerText="Found "+found.length+" result(s) for '"+q+"'";
+}
+function filterFeed(type,btn){
+ document.querySelectorAll('#page-videos .btn, #page-videos .btnGray').forEach(b=>{ if(b.innerText.includes('For You')||b.innerText.includes('Following')||b.innerText.includes('Saved')){ b.className='btnGray'; } });
+ btn.className='btn';
+ if(type=='foryou') renderFeed(defaultVideos);
+ if(type=='following') renderFeed(defaultVideos.filter(v=>followingSet.has(v.user)));
+ if(type=='saved') renderFeed(defaultVideos.filter(v=>savedSet.has(v.id)));
+}
+function openChat(name){ currentChat=name; document.getElementById('chatTitle').innerText="Chat: "+name; document.getElementById('chatBox').innerHTML='<div class="chat-msg"><b>'+name+'</b><p>Chat opened! Send message 👇</p></div>'; }
+function sendMsg(){
+ let t=document.getElementById('chatInput').value; if(!t) return;
+ let div=document.createElement('div'); div.className='chat-msg me'; div.innerHTML='<b>You</b><p>'+t+'</p>'; document.getElementById('chatBox').appendChild(div);
+ db.collection("chats").add({from:currentUser,to:currentChat,msg:t,time:new Date().toString()}); document.getElementById('chatInput').value='';
+ setTimeout(()=>{ let r=document.createElement('div'); r.className='chat-msg'; r.innerHTML='<b>'+currentChat+'</b><p>Seen! 🔥 Nice one!</p>'; document.getElementById('chatBox').appendChild(r); },1000);
+}
+function sendVoice(){ let div=document.createElement('div'); div.className='chat-msg me'; div.innerHTML='<b>You</b><p>🎤 Voice note (0:05) ▶️ - Tap to play</p>'; div.onclick=function(){ alert("Playing voice note... 🎤"); }; document.getElementById('chatBox').appendChild(div); addNotif("Voice note sent 🎤"); }
+function sendPhoto(){ let inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=function(e){ let rd=new FileReader(); rd.onload=function(ev){ let div=document.createElement('div'); div.className='chat-msg me'; div.innerHTML='<b>You</b><br><img src="'+ev.target.result+'" style="width:100%;border-radius:10px">'; document.getElementById('chatBox').appendChild(div); }; rd.readAsDataURL(e.target.files[0]); }; inp.click(); }
+function makeCall(){ if(confirm("Call "+currentChat+"? 📞")){ addNotif("You called "+currentChat+" 📞"); alert("Calling "+currentChat+"... 📞"); } }
+function postSnap(){
+ let emoji=prompt("Pick snap emoji: 😎 🔥 💃 🎉 👻"); if(!emoji) emoji="👻";
+ let div=document.createElement('div'); div.className='story'; div.innerText=emoji; div.onclick=function(){viewSnap(emoji,'You');}; document.getElementById('storyRow').appendChild(div);
+ document.getElementById('mySnapText').innerText="Your snap posted! 👻 "+emoji+" - E go disappear in 24hrs";
+ db.collection("snaps").add({by:currentUser,emoji:emoji,time:new Date().toString()});
+}
+function viewSnap(emoji,user){ document.getElementById('snapViewer').style.display='block'; document.getElementById('snapTitle').innerText="Snap from "+user; document.getElementById('snapEmoji').innerText=emoji; document.getElementById('snapTimer').innerText="⏳ Disappears in 24hrs - Viewed by "+currentUser; }
+function applyFilter(){ let em=document.getElementById('snapEmoji'); em.style.filter=em.style.filter?"":"hue-rotate(90deg) brightness(1.2)"; alert("✨ Filter applied!"); }
+function closeSnap(){ document.getElementById('snapViewer').style.display='none'; }
+function addNotif(text){ let div=document.createElement('div'); div.className='notif'; div.innerText=text; document.getElementById('notifList').prepend(div); }
+function clearNotif(){ document.getElementById('notifList').innerHTML='<div class="notif">No notifications</div>'; }
+function editProfile(){ let n=prompt("New display name:",currentUser); if(n){ currentUser=n; document.getElementById('profileName').innerText=n; alert("Profile updated ✅"); } }
+function logout(){ if(confirm("Logout?")){ location.reload(); } }
+</script>
+</body>
+</html>
